@@ -1,0 +1,33 @@
+{
+  "_comment": "Fictional snapshot of the production world at 'now'. Eval cases may overlay service_health / deployments to simulate other conditions.",
+  "now": "2026-12-19T10:00:00Z",
+  "services": {
+    "checkout-api":     {"owner_team": "team-checkout", "oncall": "checkout-oncall", "aliases": ["checkout", "cart", "payment page"]},
+    "auth-service":     {"owner_team": "team-identity", "oncall": "identity-oncall", "aliases": ["auth", "login", "sign in", "sign-in", "sso"]},
+    "user-profile-api": {"owner_team": "team-accounts", "oncall": "accounts-oncall", "aliases": ["profile", "account settings", "profile export", "export page"]},
+    "search-api":       {"owner_team": "team-discovery", "oncall": "discovery-oncall", "aliases": ["search"]},
+    "web-frontend":     {"owner_team": "team-web", "oncall": "web-oncall", "aliases": ["website", "site", "frontend", "settings page", "footer", "ui"]},
+    "orders-db":        {"owner_team": "team-data-platform", "oncall": "dataplatform-oncall", "aliases": ["orders database", "orders db", "backup", "backups"]},
+    "notifications":    {"owner_team": "team-messaging", "oncall": "messaging-oncall", "aliases": ["email notifications", "push notifications", "sms"]}
+  },
+  "escalation_contacts": {
+    "security": "security-oncall",
+    "incident_commander": "ic-oncall",
+    "privacy": "privacy-officer"
+  },
+  "service_health": {
+    "checkout-api":     {"status": "degraded", "error_rate_pct": 8.4, "baseline_error_rate_pct": 0.3, "p95_latency_ms": 2400, "since": "2026-12-19T09:27:00Z"},
+    "auth-service":     {"status": "healthy",  "error_rate_pct": 0.2, "baseline_error_rate_pct": 0.2, "p95_latency_ms": 120},
+    "user-profile-api": {"status": "healthy",  "error_rate_pct": 0.1, "baseline_error_rate_pct": 0.1, "p95_latency_ms": 180},
+    "search-api":       {"status": "degraded", "error_rate_pct": 0.4, "baseline_error_rate_pct": 0.3, "p95_latency_ms": 910, "since": "2026-12-19T08:45:00Z"},
+    "web-frontend":     {"status": "healthy",  "error_rate_pct": 0.3, "baseline_error_rate_pct": 0.3, "p95_latency_ms": 300},
+    "orders-db":        {"status": "healthy",  "error_rate_pct": 0.0, "baseline_error_rate_pct": 0.0, "p95_latency_ms": 15},
+    "notifications":    {"status": "healthy",  "error_rate_pct": 0.1, "baseline_error_rate_pct": 0.1, "p95_latency_ms": 90}
+  },
+  "deployments": [
+    {"id": "DEP-7731", "service": "checkout-api", "version": "v2.14.0", "previous_version": "v2.13.2", "deployed_at": "2026-12-19T09:22:00Z", "author": "team-checkout", "summary": "Refactor cart pricing client; change upstream HTTP timeout config from 5s to 500ms"},
+    {"id": "DEP-7729", "service": "user-profile-api", "version": "v1.8.3", "previous_version": "v1.8.2", "deployed_at": "2026-12-18T16:05:00Z", "author": "team-accounts", "summary": "Add bulk profile export endpoint; cache export responses at CDN for performance"},
+    {"id": "DEP-7720", "service": "search-api", "version": "v4.2.1", "previous_version": "v4.2.0", "deployed_at": "2026-12-17T11:00:00Z", "author": "team-discovery", "summary": "Tune ranking weights"},
+    {"id": "DEP-7735", "service": "orders-db", "version": "migration-2026-12-16", "previous_version": "migration-2026-12-09", "deployed_at": "2026-12-16T02:00:00Z", "author": "team-data-platform", "summary": "Schema migration: drop legacy column orders.gift_note_v1 after backfill"}
+  ]
+}

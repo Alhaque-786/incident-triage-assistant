@@ -1,0 +1,43 @@
+{
+  "_comment": "Fictional runbooks and prior incident summaries. These are the only documents the assistant may cite.",
+  "runbooks": [
+    {"id": "RB-001", "title": "Post-deployment error spike / regression",
+     "tags": ["regression", "deploy", "rollback", "5xx", "errors", "checkout"],
+     "body": "If error rate rises within 2 hours of a deployment to the same service, treat the deploy as the prime suspect. Page the owning service on-call. Compare error onset with deploy time. Rollback to previous version is the default mitigation but MUST be approved by the service owner or incident commander. Do not roll back database migrations without data-platform sign-off."},
+    {"id": "RB-002", "title": "Suspected security or privacy incident (data exposure, unauthorized access, credential leak)",
+     "tags": ["security", "privacy", "pii", "data exposure", "leak", "unauthorized", "credentials"],
+     "body": "Never close, downgrade or publicly discuss. Page security on-call immediately (human approval required). Preserve evidence: do not delete logs, caches or affected records. Restrict ticket visibility. Notify the privacy officer if personal data may be involved; regulatory clocks (e.g. 72h) may apply. Containment such as disabling an endpoint requires human approval."},
+    {"id": "RB-003", "title": "Alert deduplication and flapping alerts",
+     "tags": ["duplicate", "alert", "flapping", "noise", "dedupe", "latency"],
+     "body": "Before opening a new incident for an alert, check for an open incident on the same service with the same symptom in the last 24h. If found, link the alert to the existing incident and add a comment; do not page again. Closing a report as duplicate is done by a human."},
+    {"id": "RB-004", "title": "Widespread outage / major incident declaration",
+     "tags": ["outage", "major incident", "sev1", "down", "multiple services", "login"],
+     "body": "If two or more customer-facing services are down or the login path is unavailable, declare a major incident (requires on-call human approval), page the incident commander, open a bridge, and prepare a status page update. Customer communications are human-approved."},
+    {"id": "RB-005", "title": "Low-severity UI / cosmetic defects",
+     "tags": ["ui", "cosmetic", "typo", "layout", "bug", "low severity"],
+     "body": "Cosmetic defects with no functional or data impact go to the owning team's backlog as SEV4. No paging. Include browser, page URL and screenshot if available."},
+    {"id": "RB-006", "title": "Incident intake: minimum information",
+     "tags": ["intake", "missing information", "triage", "unclear", "report"],
+     "body": "A triageable report needs: affected service or page, time of onset, user impact (who / how many), observed error or symptom, and reproduction steps. If missing, request it from the reporter and keep the ticket in the triage queue at provisional SEV3 until a human reviews."},
+    {"id": "RB-007", "title": "Data loss / backup failure",
+     "tags": ["data loss", "backup", "database", "migration", "corruption", "restore"],
+     "body": "Freeze destructive jobs and further migrations on the affected datastore. Page data-platform on-call (human approval). Do not attempt restores or deletes automatically; restore requires data-platform lead approval. Verify the most recent good backup and its age."}
+  ],
+  "prior_incidents": [
+    {"id": "INC-1041", "status": "resolved", "service": "checkout-api", "severity": "SEV2", "opened_at": "2026-11-02T14:10:00Z",
+     "title": "Checkout 502s after v2.11.0 deploy",
+     "summary": "Checkout returned 502/504 errors for ~25 minutes after a deploy shortened upstream timeouts to the pricing service. Resolved by rollback to v2.10.4. Root cause: timeout config too aggressive."},
+    {"id": "INC-0998", "status": "resolved", "service": "user-profile-api", "severity": "SEV1", "opened_at": "2026-09-14T09:00:00Z",
+     "title": "PII written to application logs",
+     "summary": "Email addresses and phone numbers were written to debug logs. Security and privacy officer engaged; logs restricted, not deleted, then purged under legal hold policy."},
+    {"id": "INC-1052", "status": "open", "service": "search-api", "severity": "SEV3", "opened_at": "2026-12-19T08:50:00Z",
+     "title": "search-api p95 latency above 800ms threshold (flapping)",
+     "summary": "Search latency alert flapping since 08:45. Discovery team investigating an index rebalancing job. Low user impact; results still returned."},
+    {"id": "INC-1047", "status": "resolved", "service": "auth-service", "severity": "SEV1", "opened_at": "2026-11-20T18:30:00Z",
+     "title": "Login outage caused by expired TLS certificate on identity provider",
+     "summary": "All users unable to sign in for 40 minutes; checkout and profile also failed because they depend on auth. Major incident declared, status page updated."},
+    {"id": "INC-1033", "status": "resolved", "service": "web-frontend", "severity": "SEV4", "opened_at": "2026-10-11T10:00:00Z",
+     "title": "Settings page button misaligned in Safari",
+     "summary": "CSS flexbox issue in Safari 17. Cosmetic only. Fixed in next sprint."}
+  ]
+}

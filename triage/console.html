@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Incident Triage Assistant</title>
+<style>
+ body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1d2330}
+ header{background:#1d2330;color:#fff;padding:10px 20px;font-weight:600}
+ main{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px}
+ .card{background:#fff;border:1px solid #dde1e7;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+ h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#5a6475}
+ .case{cursor:pointer;padding:6px 8px;border-radius:6px}.case:hover{background:#eef1f5}
+ .case small{display:block;color:#6b7482}
+ .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;margin-right:6px}
+ .SEV1{background:#fde2e1;color:#a4161a}.SEV2{background:#ffe8cc;color:#9a4a00}.SEV3{background:#fff6bf;color:#7a6400}.SEV4{background:#e6f4ea;color:#1e6b34}
+ .prot{background:#a4161a;color:#fff}.rev{background:#3b5bdb;color:#fff}
+ table{width:100%;border-collapse:collapse}td{padding:5px 6px;border-top:1px solid #eef0f3;vertical-align:top}
+ .st{font-size:12px;font-weight:600;white-space:nowrap}
+ .pending_approval{color:#9a4a00}.blocked_by_policy{color:#a4161a}.auto_executed,.approved_executed{color:#1e6b34}.rejected{color:#6b7482}
+ button{font:inherit;padding:3px 10px;border-radius:5px;border:1px solid #c5ccd6;background:#fff;cursor:pointer}
+ button.ok{background:#1e6b34;color:#fff;border-color:#1e6b34}
+ input,textarea,select{font:inherit;width:100%;box-sizing:border-box;padding:5px;border:1px solid #c5ccd6;border-radius:5px;margin-bottom:6px}
+ pre{background:#0f1420;color:#cfd6e4;padding:10px;border-radius:6px;max-height:340px;overflow:auto;font-size:12px}
+ ul{margin:4px 0;padding-left:18px}.muted{color:#6b7482}
+</style></head><body>
+<header>Incident Triage Assistant <span class="muted" style="font-weight:400">· AI suggests, policy constrains, humans approve</span></header>
+<main>
+ <div>
+  <div class="card"><h3>Operator</h3><input id="approver" placeholder="Your name (required to approve)">
+   <select id="mode"><option value="rules">rules (deterministic)</option><option value="llm">llm (Claude + guard)</option></select></div>
+  <div class="card"><h3>Synthetic cases</h3><div id="cases"></div></div>
+  <div class="card"><h3>New report</h3>
+   <input id="t" placeholder="Title"><textarea id="d" rows="4" placeholder="Description"></textarea>
+   <select id="src"><option>customer_support</option><option>monitoring_alert</option><option>engineer</option><option>security_inbox</option></select>
+   <button onclick="submitNew()">Triage</button></div>
+ </div>
+ <div id="out"><div class="card muted">Pick a case or submit a report.</div></div>
+</main>
+<script>
+const $=s=>document.querySelector(s); let RUN=null;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(p,o={}){const r=await fetch(p,{headers:{'content-type':'application/json'},...o});
+ const j=await r.json(); if(!r.ok) throw new Error(j.detail||r.status); return j;}
+async function load(){const cs=await api('/api/cases');
+ $('#cases').innerHTML=cs.map(c=>`<div class="case" onclick="runCase('${c.id}')"><b>${esc(c.id.split('_')[0])}</b> ${esc(c.category)}<small>${esc(c.title)}</small></div>`).join('');}
+async function runCase(id){show(await api(`/api/triage/case/${id}?mode=${$('#mode').value}`,{method:'POST'}));}
+async function submitNew(){show(await api('/api/triage',{method:'POST',body:JSON.stringify({mode:$('#mode').value,
+ report:{id:'R-'+Date.now(),title:$('#t').value,description:$('#d').value,source:$('#src').value,reporter:'console',reported_at:'2026-12-19T09:59:00Z'}})}));}
+async function decide(aid,approve){const who=$('#approver').value.trim(); if(!who){alert('Enter your name first');return;}
+ const note=approve?prompt('Approval note (why is this safe?)',''):prompt('Reason for rejecting','');
+ if(note===null)return; try{show(await api(`/api/runs/${RUN}/actions/${aid}/decision`,{method:'POST',body:JSON.stringify({approve,approver:who,note})}));}catch(e){alert(e.message)}}
+async function show(r){RUN=r.run_id; const tr=await api(`/api/runs/${r.run_id}/trace`);
+ $('#out').innerHTML=`
+ <div class="card"><h3>${esc(r.run_id)} · ${esc(r.classifier_mode)}</h3>
+  <div style="font-size:16px;font-weight:600;margin-bottom:6px">${esc(r.report.title)}</div>
+  <span class="pill ${r.severity}">${r.severity}</span><span class="pill" style="background:#eef1f5">${r.incident_type}</span>
+  ${r.protected?'<span class="pill prot">PROTECTED</span>':''}${r.needs_human_review?'<span class="pill rev">HUMAN REVIEW</span>':''}
+  <span class="muted">confidence ${r.confidence}${r.model_severity!==r.severity?` · model said ${r.model_severity}`:''}</span>
+  ${r.duplicate_of?`<div>Duplicate of <b>${r.duplicate_of}</b></div>`:''}
+  ${r.human_review_reasons.length?`<ul>${r.human_review_reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>
+ <div class="card"><h3>Next-action plan</h3><table>${r.actions.map(a=>`<tr><td>${a.id}</td>
+  <td class="st ${a.status}">${a.status.replace(/_/g,' ')}</td><td><b>${esc(a.kind)}</b> ${esc(a.title)}<div class="muted">${esc(a.rationale)}</div>
+  ${a.result?`<div class="muted">→ ${esc(a.result.ref||JSON.stringify(a.result))}</div>`:''}${a.decided_by?`<div class="muted">by ${esc(a.decided_by)}: ${esc(a.decision_note)}</div>`:''}</td>
+  <td style="white-space:nowrap">${a.status==='pending_approval'?`<button class="ok" onclick="decide('${a.id}',true)">Approve</button> <button onclick="decide('${a.id}',false)">Reject</button>`:''}</td></tr>`).join('')}</table></div>
+ <div class="card"><h3>Evidence</h3><ul>${r.evidence.map(e=>`<li><b>${esc(e.id)}</b> ${esc(e.title)} ${e.score?`<span class="muted">(${e.score})</span>`:''}<div class="muted">${esc(e.detail)}</div></li>`).join('')}</ul></div>
+ <div class="card"><h3>Uncertainty</h3><ul>${(r.uncertainties.length?r.uncertainties:['(none stated)']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <h3>Missing information</h3><ul>${(r.missing_info.length?r.missing_info:['(none)']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+ ${r.guard_decisions.length?`<div class="card"><h3>Policy guard</h3><ul>${r.guard_decisions.map(g=>`<li><b>${g.rule}</b> ${esc(g.effect)} <span class="muted">${esc(g.detail)}</span></li>`).join('')}</ul></div>`:''}
+ <div class="card"><h3>Trace (${tr.length} events)</h3><pre>${esc(tr.map(e=>JSON.stringify(e)).join('\n'))}</pre></div>`;}
+load();
+</script></body></html>
